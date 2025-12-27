@@ -1,0 +1,217 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+class Employee {
+protected:
+    int id;
+    string name;
+    double salary;
+public:
+    virtual ~Employee() {}
+
+    virtual void input() {
+        cout << "ID: ";      cin >> id;    cin.ignore();
+        cout << "Name: ";    getline(cin, name);
+        cout << "Salary: ";  cin >> salary;
+    }
+
+    virtual void display() const {
+        cout << id << "\t" << name << "\t\t" << salary << "\t";
+    }
+
+    virtual string type() const = 0;
+
+    virtual void save(ofstream &out) const {
+        out << "Type: " << type() << '\n';
+        out << "ID: " << id << '\n';
+        out << "Name: " << name << '\n';
+        out << "Salary: " << salary << '\n';
+    }
+
+    virtual void load(ifstream &in) {
+        string label;
+        getline(in, label);
+        in >> id; in.ignore();
+        getline(in, label);
+        getline(in, name);
+        getline(in, label);
+        in >> salary; in.ignore();
+    }
+};
+
+class Manager : public Employee {
+    string department;
+public:
+    string type() const override { return "Manager"; }
+
+    void input() override {
+        Employee::input();
+        cout << "Department: "; 
+        cin.ignore(); getline(cin, department);
+    }
+
+    void display() const override {
+        Employee::display();
+        cout << department << '\n';
+    }
+
+    void save(ofstream &out) const override {
+        Employee::save(out);
+        out << "Info: " << department << "\n\n";
+    }
+
+    void load(ifstream &in) override {
+        Employee::load(in);
+        string label;
+        getline(in, label);
+        department = label.substr(6);
+    }
+};
+
+class Developer : public Employee {
+    string language;
+public:
+    string type() const override { return "Developer"; }
+
+    void input() override {
+        Employee::input();
+        cout << "Language: "; 
+        cin.ignore(); getline(cin, language);
+    }
+
+    void display() const override {
+        Employee::display();
+        cout << language << '\n';
+    }
+
+    void save(ofstream &out) const override {
+        Employee::save(out);
+        out << "Info: " << language << "\n\n";
+    }
+
+    void load(ifstream &in) override {
+        Employee::load(in);
+        string label;
+        getline(in, label);
+        language = label.substr(6);
+    }
+};
+
+class Clerk : public Employee {
+    string section;
+public:
+    string type() const override { return "Clerk"; }
+
+    void input() override {
+        Employee::input();
+        cout << "Section: "; 
+        cin.ignore(); getline(cin, section);
+    }
+
+    void display() const override {
+        Employee::display();
+        cout << section << '\n';
+    }
+
+    void save(ofstream &out) const override {
+        Employee::save(out);
+        out << "Info: " << section << "\n\n";
+    }
+
+    void load(ifstream &in) override {
+        Employee::load(in);
+        string label;
+        getline(in, label);
+        section = label.substr(6);
+    }
+};
+
+Employee* create(const string &t) {
+    if (t == "Manager")   return new Manager;
+    if (t == "Developer") return new Developer;
+    if (t == "Clerk")     return new Clerk;
+    return nullptr;
+}
+
+const int MAX = 100;
+Employee* staff[MAX];
+int countStaff = 0;
+
+void saveAll(const string &file) {
+    ofstream out(file);
+    if (!out) { 
+        cerr << "Cannot write file!\n"; 
+        return; 
+    }
+    out << "Number of Employee Records: " << countStaff << "\n\n";
+    for (int i = 0; i < countStaff; ++i) 
+        staff[i]->save(out);
+    cout << "Data saved to " << file << "\n";
+}
+
+void loadAll(const string &file) {
+    ifstream in(file);
+    if (!in) return;
+
+    string header;
+    getline(in, header);
+    in >> countStaff;
+    in.ignore();
+    in.ignore();
+
+    for (int i = 0; i < countStaff; ++i) {
+        string line, type;
+        getline(in, line);
+        type = line.substr(6);
+        staff[i] = create(type);
+        staff[i]->load(in);
+    }
+    cout << "Loaded " << countStaff << " employees from " << file << "\n";
+}
+
+void displayHeader() {
+    cout << "\nID\tName\t\tSalary\t\tInfo\n";
+    cout << "---------------------------------------------\n";
+}
+
+int main() {
+    cout << "\n===============================\n";
+    cout << "   EMPLOYEE MANAGEMENT SYSTEM\n";
+    cout << "===============================\n";
+
+    loadAll("employees.txt");
+
+    int ch;
+    do {
+        cout << "\n1. Add  2. Display  3. Save  0. Exit\nChoice: ";
+        cin >> ch; cin.ignore();
+
+        if (ch == 1) {
+            cout << "Type (1-Manager 2-Developer 3-Clerk): ";
+            int t; cin >> t; cin.ignore();
+            Employee *e = nullptr;
+            if (t == 1) e = new Manager;
+            else if (t == 2) e = new Developer;
+            else if (t == 3) e = new Clerk;
+            else { cout << "Wrong type!\n"; continue; }
+
+            e->input();
+            staff[countStaff++] = e;
+        }
+        else if (ch == 2) {
+            displayHeader();
+            for (int i = 0; i < countStaff; ++i) 
+                staff[i]->display();
+        }
+        else if (ch == 3) {
+            saveAll("employees.txt");
+        }
+    } while (ch != 0);
+
+    saveAll("employees.txt");
+    for (int i = 0; i < countStaff; ++i) 
+        delete staff[i];
+    return 0;
+}
